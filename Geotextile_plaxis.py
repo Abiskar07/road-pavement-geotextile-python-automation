@@ -7,6 +7,7 @@ from plxscripting.easy import *
 import subprocess
 import os
 import time
+import psutil
 
 
 # Configuration 
@@ -40,16 +41,24 @@ def try_add_curvepoint(g_o, point_type, candidates, coords, label):
 
 print("Starting PLAXIS 3D...")
 
-try:
-    plaxis_proc = subprocess.Popen(
-        [PLAXIS_PATH,
-         f'--AppServerPassword={PASSWORD}',
-         f'--AppServerPort={PORT_i}'],
-    )
-except FileNotFoundError:
-    print(f"\nCouldn't find PLAXIS at: {PLAXIS_PATH}")
-    print("Check the PLAXIS_PATH variable at the top of this script.")
-    exit(1)
+# Check if PLAXIS is already running
+plaxis_already_running = any(p.name() == 'Plaxis3DInput.exe' for p in psutil.process_iter(['name']))
+
+if plaxis_already_running:
+    print("PLAXIS 3D is already running. Skipping launch.")
+    plaxis_proc = None
+else:
+    try:
+        plaxis_proc = subprocess.Popen(
+            [PLAXIS_PATH,
+             f'--AppServerPassword={PASSWORD}',
+             f'--AppServerPort={PORT_i}'],
+        )
+        print("PLAXIS 3D process launched.")
+    except FileNotFoundError:
+        print(f"\nCouldn't find PLAXIS at: {PLAXIS_PATH}")
+        print("Check the PLAXIS_PATH variable at the top of this script.")
+        exit(1)
 
 
 #  STEP 2 — Connect to Input server
@@ -67,7 +76,6 @@ except Exception as e:
 
 
 #  STEP 3 — New project, soil contour, borehole
-s_i.enable_logging()
 s_i.new()
 g_i.setproperties("Title", "Road_Geogrid_Model")
 
