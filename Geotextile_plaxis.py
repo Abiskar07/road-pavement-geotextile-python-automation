@@ -221,10 +221,10 @@ for layer in structural_layers:
         x2, 0, z_level,
         x2, 0, z_level + t,
         x1, 0, z_level + t,
-        x1, 0, z_level         # close it
+        x1, 0, z_level         
     )
     x_offset = x_offset + 5
-    z_level  = z_level + t
+    z_level  = round(z_level + t,2)
     print(f"  Surface created for: {layer['name']}, top at z={z_level}m")
 
 print("Extruding surfaces into volumes...")
@@ -389,17 +389,20 @@ g_i.Surfaces[0].Geogrid.activate(g_i.Phases[1])
 g_i.PointLoads.activate(g_i.Phases[4])
 
 # Dynamic phases — moving vehicle passes
-for i in range(5, 7):
-    g_i.Phases[i].DeformCalcType             = "Dynamic"
-    g_i.Phases[i].Deform.TimeIntervalSeconds = 1
-    g_i.Phases[i].MaxStepsStored             = 20
 
-# reset and update mesh for all non-initial phases
 for i in range(1, 7):
-    g_i.Phases[i].Deform.ResetDisplacementsToZero = True
-    g_i.Phases[i].Deform.UseUpdatedMesh           = True
+    g_i.Phases[i].Deform.ResetDisplacementsToZero = True  # applies to all phases
 
-print("  Phase sequence:")
+    if i < 5:   # static construction phases
+        g_i.Phases[i].Deform.UseUpdatedMesh = False
+
+    else:       # dynamic phases
+        g_i.Phases[i].DeformCalcType                 = "Dynamic"
+        g_i.Phases[i].Deform.TimeIntervalSeconds     = 0.5
+        g_i.Phases[i].MaxStepsStored                 = 5
+        g_i.Phases[i].Deform.UseUpdatedMesh          = True
+
+print("Phase sequence:")
 print("Phases[0] Initial")
 print("Phases[1] SubBase + Geogrid (static)")
 print("Phases[2] Base layer (static)")
@@ -422,7 +425,6 @@ except Exception as e:
 
 print("\n--- Calculation Report ---")
 print(report_phases(g_i.Phases[:]))
-print("--------------------------\n")
 
 
 #  STEP 14 — Connect to Output and extract results
@@ -507,15 +509,3 @@ g_i.save(SAVE_PATH)
 print(f"\nProject saved to: {SAVE_PATH}")
 print("All done!\n")
 
-
-
-#  Model Summary
-#
-#  Geometry   : 40m wide x 50m long x 1.8m deep road section
-#  Subgrade   : 1.2m thick, E=20MPa, MC, phi=35
-#  SubBase    : 0.4m thick, E=50MPa, MC, phi=40
-#  Base       : 0.3m thick, E=100MPa, MC, phi=30
-#  Asphalt    : 0.1m thick, E=2100MPa, Linear Elastic
-#  Geogrid    : 10m wide at z=0, EA1=950 kN/m
-#  Axle load  : 2 x 100 kN wheels, v=30 km/h
-#  Phases     : 3x static construction + 1x static load + 2x dynamic
